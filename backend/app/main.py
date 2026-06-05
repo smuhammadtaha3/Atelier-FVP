@@ -1,4 +1,7 @@
 import secrets
+import os
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -41,8 +44,31 @@ def create_app() -> FastAPI:
         if bid:
             out["boot_id"] = bid
         return out
+    
+    # =========================================================================
+    # HEROKU MONOREPO CONFIG: SERVE FRONTEND STATIC ASSETS NATIVELY
+    # =========================================================================
+    
+    # 1. Define path to Vite's compiled production directory
+    FRONTEND_DIST_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../frontend/dist"))
 
+    # 2. Serve static compiler assets (/assets/index-xyz.js, etc.)
+    assets_dir = os.path.join(FRONTEND_DIST_DIR, "assets")
+    if os.path.exists(assets_dir):
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="frontend-assets")
+
+    # 3. Fallback Catch-all Route for Single Page App Client-side Routing (React Router)
+    @app.get("/{catchall:path}")
+    def read_index(catchall: str):
+        # Prevent intercepting unmapped backend API endpoints
+        if catchall.startswith("api/"):
+            return {"detail": "Not Found"}, 404
+            
+        index_path = os.path.join(FRONTEND_DIST_DIR, "index.html")
+        if os.path.exists(index_path):
+            return FileResponse(index_path)
+        return {"message": "Frontend production assets not found. Run deployment build scripts."}
+    
     return app
-
 
 app = create_app()
