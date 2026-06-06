@@ -56,6 +56,15 @@ def create_app() -> FastAPI:
     assets_dir = os.path.join(FRONTEND_DIST_DIR, "assets")
     if os.path.exists(assets_dir):
         app.mount("/assets", StaticFiles(directory=assets_dir), name="frontend-assets")
+        
+    # 3. Add this for your images
+    media_dir = os.path.join(FRONTEND_DIST_DIR, "media")
+    if os.path.exists(media_dir):
+        app.mount("/media", StaticFiles(directory=media_dir), name="frontend-media")
+
+    # 4. Add this for your favicons and root index.html files
+    if os.path.exists(FRONTEND_DIST_DIR):
+        app.mount("/", StaticFiles(directory=FRONTEND_DIST_DIR, html=True), name="frontend-root")
 
     # 3. Fallback Catch-all Route for Single Page App Client-side Routing (React Router)
     @app.get("/{catchall:path}")
