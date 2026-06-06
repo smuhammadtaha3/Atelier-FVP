@@ -9,11 +9,17 @@ const HERO = "/media/atelier-hero.png";
 export default function PublicLayout({ children, onHome, navRight }) {
   return (
     <div className="relative min-h-[100dvh] flex flex-col text-[#e8e2d9] overflow-x-hidden bg-[#0c0a09]">
-      <div
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat scale-105 home-hero-bg pointer-events-none"
-        style={{ backgroundImage: `url(${HERO})` }}
-        aria-hidden
-      />
+      
+      {/* 1. Bulletproof Background Image Layer (Fixed for both Web & Mobile) */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden" aria-hidden>
+        <img 
+          src={HERO} 
+          alt="" 
+          className="w-full h-full object-cover object-center scale-105 home-hero-bg"
+        />
+      </div>
+
+      {/* 2. Color Gradients */}
       <div className="fixed inset-0 bg-gradient-to-b from-[#0c0a09]/88 via-[#0c0a09]/75 to-[#0c0a09]/92 pointer-events-none" aria-hidden />
       <div
         className="fixed inset-0 bg-[radial-gradient(ellipse_120%_80%_at_50%_-20%,rgba(201,162,92,0.12),transparent_55%)] pointer-events-none"
