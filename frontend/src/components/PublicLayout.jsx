@@ -10,12 +10,12 @@ export default function PublicLayout({ children, onHome, navRight }) {
   return (
     <div className="relative min-h-[100dvh] flex flex-col text-[#e8e2d9] overflow-x-hidden bg-[#0c0a09]">
       
-      {/* 1. iOS SAFARI BULLETPROOF FIX: Absolute container layout */}
+      {/* 1. iOS SAFARI BULLETPROOF FIX: Absolute container layout with responsive focal points */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0" aria-hidden>
         <img 
           src={HERO} 
           alt="" 
-          className="w-full h-full object-cover object-center scale-105 home-hero-bg"
+          className="w-full h-full object-cover object-right sm:object-center scale-105 home-hero-bg"
           style={{ position: 'fixed' }} /* Desktop handles this flawlessly; iOS falls back safely to absolute */
         />
       </div>
