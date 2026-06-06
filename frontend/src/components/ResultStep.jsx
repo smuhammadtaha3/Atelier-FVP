@@ -87,11 +87,11 @@ export default function ResultStep({ result, garment, onRestart, onPickAnother, 
             rel="noreferrer"
             className="rounded-xl border border-ink-100 p-3 hover:border-ink-400 transition"
           >
-            <p className="field-label">Extracted</p>
+            <p className="field-label">Garment</p>
             <div className="mt-2 aspect-square rounded-lg tryon-frame overflow-hidden">
               <img
                 src={publicAssetUrl(result.garment_extracted_url)}
-                alt="Extracted garment"
+                alt="Garment"
                 className="w-full h-full object-contain"
               />
             </div>

@@ -2,7 +2,9 @@ import logging
 import os
 import tempfile
 from pathlib import Path
+from urllib.parse import urlparse
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -10,7 +12,7 @@ from ..database import get_db
 from ..deps import get_current_user
 from ..models import Garment, User, UserSession
 from ..schemas import TryOnIn, TryOnOut
-from ..services.rembg_service import extract_garment_bytes
+from ..services.brand_scrape import USER_AGENT
 from ..services.vton import run_virtual_tryon
 
 
@@ -45,6 +47,28 @@ def _suffix_for_mime(mime: str | None) -> str:
     }.get(m, ".jpg")
 
 
+async def _fetch_garment_bytes(url: str) -> tuple[bytes, str]:
+    """Download the catalog garment image as-is (no local processing)."""
+    parsed = urlparse(url)
+    referer = f"{parsed.scheme}://{parsed.netloc}/"
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        "Referer": referer,
+    }
+    async with httpx.AsyncClient(follow_redirects=True, timeout=60.0) as client:
+        resp = await client.get(url, headers=headers)
+    if resp.status_code != 200:
+        raise HTTPException(
+            status_code=502,
+            detail="Could not download the garment image for virtual try-on.",
+        )
+    content_type = resp.headers.get("content-type", "image/jpeg")
+    if not str(content_type).lower().startswith("image/"):
+        content_type = "image/jpeg"
+    return resp.content, content_type
+
+
 @router.post("/tryon", response_model=TryOnOut)
 async def tryon(
     payload: TryOnIn,
@@ -66,34 +90,25 @@ async def tryon(
     if not garment:
         raise HTTPException(status_code=404, detail="Garment not found")
 
+    image_url = (garment.image_url or "").strip()
+    if not image_url.startswith("http"):
+        raise HTTPException(status_code=400, detail="Invalid stored garment image URL")
+
     cleanup_paths: list[Path] = []
-    person_path: Path
-    extracted: Path
 
     try:
-        suf = _suffix_for_mime(session.portrait_mime)
-        fd, name = tempfile.mkstemp(suffix=suf)
+        fd, name = tempfile.mkstemp(suffix=_suffix_for_mime(session.portrait_mime))
         os.close(fd)
         person_path = Path(name)
         person_path.write_bytes(session.portrait_data)
         cleanup_paths.append(person_path)
 
-        if garment.extracted_data:
-            fd, gname = tempfile.mkstemp(suffix=".png")
-            os.close(fd)
-            extracted = Path(gname)
-            extracted.write_bytes(garment.extracted_data)
-            cleanup_paths.append(extracted)
-        else:
-            extracted_bytes = await extract_garment_bytes(garment.image_url)
-            garment.extracted_data = extracted_bytes
-            garment.extracted_mime = "image/png"
-            db.commit()
-            fd, gname = tempfile.mkstemp(suffix=".png")
-            os.close(fd)
-            extracted = Path(gname)
-            extracted.write_bytes(extracted_bytes)
-            cleanup_paths.append(extracted)
+        garment_bytes, garment_mime = await _fetch_garment_bytes(image_url)
+        fd, gname = tempfile.mkstemp(suffix=_suffix_for_mime(garment_mime))
+        os.close(fd)
+        garment_path = Path(gname)
+        garment_path.write_bytes(garment_bytes)
+        cleanup_paths.append(garment_path)
 
         fd, out_name = tempfile.mkstemp(suffix=".png")
         os.close(fd)
@@ -103,7 +118,7 @@ async def tryon(
         try:
             result_path = await run_virtual_tryon(
                 person_image=person_path,
-                garment_image=extracted,
+                garment_image=garment_path,
                 out_path=out_path,
                 garment_desc=garment.title,
             )
@@ -128,5 +143,5 @@ async def tryon(
     return TryOnOut(
         session_id=session.id,
         tryon_url=f"/api/sessions/{session.id}/tryon?g={garment.id}",
-        garment_extracted_url=f"/api/garments/{garment.id}/extracted",
+        garment_extracted_url=f"/api/garments/{garment.id}/image",
     )

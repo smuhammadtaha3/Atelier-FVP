@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     # Set false behind multiple API replicas (each would have a different boot_id).
     BOOT_TOKEN_INVALIDATION: bool = False
 
+    CATALOG_RECOMMEND_MAX_ITEMS: int = 12
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
