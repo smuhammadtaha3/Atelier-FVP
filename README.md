@@ -27,7 +27,6 @@ fypv2/
 ├── Procfile                # Heroku web process
 ├── package.json            # Heroku postbuild → compiles frontend
 ├── runtime.txt             # Python version for Heroku
-├── docs/                   # Project documentation
 ├── backend/
 │   ├── app/                # FastAPI application
 │   │   ├── routes/         # API routers (auth, analysis, context, catalog, tryon, sessions)
