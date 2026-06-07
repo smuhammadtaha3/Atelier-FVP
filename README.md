@@ -129,7 +129,7 @@ backend on port 8000.
 
 The repo is a **monorepo**: one dyno runs Uvicorn and serves the compiled React
 app from `frontend/dist/`.
-
+**Live URL:** https://virtual-fashion-4915590b870b.herokuapp.com/
 ```bash
 # From repo root — Heroku uses:
 #   Procfile      → uvicorn backend.app.main:app
